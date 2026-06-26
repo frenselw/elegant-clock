@@ -7,7 +7,7 @@
     <style>
         /*
          * Copyright (c) 2025 Hang Wong
-         * SPDX-License-Identifier: AGPL-3.0-or-later
+         * SPDX-License-Identifier: MIT
          */
         :root {
             --bg-dark: #1C2533;
@@ -73,10 +73,12 @@
         }
         
         .digital-clock {
-            font-size: 25vmin;
+            max-width: 100vw;
+            font-size: min(25vmin, 15vw);
             font-weight: 600;
             display: none;
             color: var(--text-dark);
+            white-space: nowrap;
         }
         
         body.light-mode .digital-clock {
@@ -148,9 +150,10 @@
             transition: opacity 0.4s ease-in-out, visibility 0.4s ease-in-out;
         }
         
-        .controls.hidden {
+        .controls.hidden button:not(#fullscreenBtn) {
             opacity: 0;
             visibility: hidden;
+            pointer-events: none;
         }
 
         button {
@@ -225,6 +228,10 @@
             margin-top: 0;
         }
 
+        .modal-close {
+            margin-top: 10px;
+        }
+
         .modal-content a {
             color: var(--second-hand-dark);
         }
@@ -253,14 +260,15 @@
         <button id="aboutBtn" title="About"></button>
     </div>
 
-    <div id="aboutModal" class="modal-overlay">
+    <div id="aboutModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
         <div class="modal-content">
-            <h2>Elegant Clock</h2>
+            <h2 id="aboutTitle">Elegant Clock</h2>
             <p>Created by <strong>Hang Wong</strong></p>
             <p>
                 This software is open-source, licensed under the 
-                <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU AGPLv3</a>.
+                <a href="LICENSE">MIT License</a>.
             </p>
+            <button id="closeAboutBtn" class="modal-close" title="Close"></button>
         </div>
     </div>
 
@@ -268,7 +276,7 @@
     <script>
         /*
          * Copyright (c) 2025 Hang Wong
-         * SPDX-License-Identifier: AGPL-3.0-or-later
+         * SPDX-License-Identifier: MIT
          */
         const digitalClock = document.querySelector('.digital-clock');
         const analogClock = document.querySelector('.analog-clock');
@@ -281,6 +289,7 @@
         const toggleModeBtn = document.getElementById('toggleModeBtn');
         const aboutBtn = document.getElementById('aboutBtn');
         const aboutModal = document.getElementById('aboutModal');
+        const closeAboutBtn = document.getElementById('closeAboutBtn');
 
         let isAnalog = true;
 
@@ -291,8 +300,14 @@
             fullscreenExit: `<svg viewBox="0 0 24 24"><path d="M3 9h2V5h4V3H3zm16 0h2V5h-4V3h6v6zM9 21h2v-4h4v-2H9zm12-6h-2v4h-4v2h6z"></path></svg>`,
             sun: `<svg viewBox="0 0 24 24"><path d="M12 2c5.514 0 10 4.486 10 10s-4.486 10-10 10S2 17.514 2 12 6.486 2 12 2zM4 12c0 1.846.634 3.543 1.688 4.898l8.414-8.414A7.962 7.962 0 0 0 12 4c-4.411 0-8 3.589-8 8zm8 8c1.846 0 3.543-.634 4.898-1.688l-8.414-8.414A7.962 7.962 0 0 0 4 12c0 4.411 3.589 8 8 8z"></path></svg>`,
             moon: `<svg viewBox="0 0 24 24"><path d="M12 20a8 8 0 1 1 8-8 8.009 8.009 0 0 1-8 8zm0-18A10 10 0 1 0 22 12 10 10 0 0 0 12 2z"></path></svg>`,
-            info: `<svg viewBox="0 0 24 24"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"></path><path d="M11 11h2v6h-2zm0-4h2v2h-2z"></path></svg>`
+            info: `<svg viewBox="0 0 24 24"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"></path><path d="M11 11h2v6h-2zm0-4h2v2h-2z"></path></svg>`,
+            close: `<svg viewBox="0 0 24 24"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4-6.3-6.3-6.3 6.3-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"></path></svg>`
         };
+
+        function setIcon(button, icon, label) {
+            button.innerHTML = icon;
+            button.setAttribute('aria-label', label);
+        }
         
         function setDate() {
             const now = new Date();
@@ -314,7 +329,7 @@
             isAnalog = !isAnalog;
             analogClock.style.display = isAnalog ? 'flex' : 'none';
             digitalClock.style.display = isAnalog ? 'none' : 'flex';
-            toggleClockBtn.innerHTML = isAnalog ? icons.digital : icons.analog;
+            setIcon(toggleClockBtn, isAnalog ? icons.digital : icons.analog, isAnalog ? 'Switch to digital clock' : 'Switch to analog clock');
         }
 
         function toggleFullscreen() {
@@ -330,13 +345,25 @@
         function handleFullscreenChange() {
             const isFullscreen = !!document.fullscreenElement;
             controls.classList.toggle('hidden', isFullscreen);
-            fullscreenBtn.innerHTML = isFullscreen ? icons.fullscreenExit : icons.fullscreenEnter;
+            setIcon(fullscreenBtn, isFullscreen ? icons.fullscreenExit : icons.fullscreenEnter, isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen');
         }
 
         function toggleMode() {
             document.body.classList.toggle('light-mode');
             const isLightMode = document.body.classList.contains('light-mode');
-            toggleModeBtn.innerHTML = isLightMode ? icons.moon : icons.sun;
+            setIcon(toggleModeBtn, isLightMode ? icons.moon : icons.sun, isLightMode ? 'Switch to dark theme' : 'Switch to light theme');
+        }
+
+        function openAbout() {
+            controls.inert = true;
+            aboutModal.style.display = 'flex';
+            closeAboutBtn.focus();
+        }
+
+        function closeAbout() {
+            aboutModal.style.display = 'none';
+            controls.inert = false;
+            aboutBtn.focus();
         }
 
         function createClockFace() {
@@ -357,10 +384,11 @@
             setInterval(setDate, 1000);
             setDate();
             
-            toggleClockBtn.innerHTML = icons.digital;
-            fullscreenBtn.innerHTML = icons.fullscreenEnter;
-            toggleModeBtn.innerHTML = icons.sun;
-            aboutBtn.innerHTML = icons.info;
+            setIcon(toggleClockBtn, icons.digital, 'Switch to digital clock');
+            setIcon(fullscreenBtn, icons.fullscreenEnter, 'Enter fullscreen');
+            setIcon(toggleModeBtn, icons.sun, 'Switch to light theme');
+            setIcon(aboutBtn, icons.info, 'About Elegant Clock');
+            setIcon(closeAboutBtn, icons.close, 'Close About dialog');
 
             analogClock.style.display = 'flex';
             digitalClock.style.display = 'none';
@@ -369,10 +397,16 @@
             fullscreenBtn.addEventListener('click', toggleFullscreen);
             toggleModeBtn.addEventListener('click', toggleMode);
             document.addEventListener('fullscreenchange', handleFullscreenChange);
-            aboutBtn.addEventListener('click', () => { aboutModal.style.display = 'flex'; });
+            aboutBtn.addEventListener('click', openAbout);
+            closeAboutBtn.addEventListener('click', closeAbout);
             aboutModal.addEventListener('click', (e) => {
                 if (e.target === aboutModal) {
-                    aboutModal.style.display = 'none';
+                    closeAbout();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && aboutModal.style.display === 'flex') {
+                    closeAbout();
                 }
             });
         }

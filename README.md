@@ -18,4 +18,8 @@ A minimalist and feature-rich clock for your web browser, built with pure HTML, 
 
 ---
 
+Licensed under the **MIT License**.
+
+---
+
 Created by **Hang Wong**.
